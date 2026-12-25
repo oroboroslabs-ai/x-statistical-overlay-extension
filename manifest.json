@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "X Stats Overlay",
+  "version": "1.0.0",
+  "description": "Non-intrusive floating stats HUD for your X (Twitter) bookmarks, likes and reposts. Read-only: never modifies the page.",
+  "permissions": ["storage", "alarms", "identity"],
+  "host_permissions": [
+    "https://api.x.com/*",
+    "https://api.twitter.com/*",
+    "https://twitter.com/*",
+    "https://x.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://x.com/*", "https://twitter.com/*"],
+      "js": ["overlay-styles.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "action": {
+    "default_title": "X Stats Overlay (click for setup)",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "x-stats-overlay@example.local",
+      "strict_min_version": "109.0"
+    }
+  }
+}

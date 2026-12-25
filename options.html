@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>X Stats Overlay - Setup</title>
+<style>
+  :root {
+    --bg: #000; --panel: #16202c; --panel2: #1c2a38; --line: #2f3336;
+    --txt: #e7e9ea; --mut: #71767b; --blue: #1d9bf0; --blue2: #1a8cd8;
+    --green: #00ba7c; --red: #f4212e; --amber: #ffce1f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--txt);
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 28px 20px 60px; }
+  h1 { font-size: 20px; margin: 0 0 4px; display: flex; align-items: center; gap: 10px; }
+  h1 .dot { width: 26px; height: 26px; border-radius: 7px; background: var(--blue); display: inline-flex; align-items: center; justify-content: center; }
+  h1 .dot svg { width: 16px; height: 16px; fill: #fff; }
+  .sub { color: var(--mut); margin: 0 0 26px; font-size: 13px; }
+  section.card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+    padding: 18px 20px; margin-bottom: 18px;
+  }
+  section.card > h2 { font-size: 15px; margin: 0 0 4px; }
+  section.card > p.hint { color: var(--mut); font-size: 12.5px; margin: 4px 0 14px; }
+  label.f { display: block; font-size: 12px; color: var(--mut); margin: 12px 0 5px; }
+  input[type=text], input[type=password], select {
+    width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--line);
+    background: #0e1620; color: var(--txt); font-size: 13px; outline: none;
+  }
+  input:focus, select:focus { border-color: var(--blue); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  button {
+    appearance: none; border: 0; border-radius: 999px; padding: 9px 18px;
+    font-weight: 700; font-size: 13px; cursor: pointer; color: #fff; background: var(--blue);
+  }
+  button:hover { background: var(--blue2); }
+  button.ghost { background: transparent; border: 1px solid var(--line); color: var(--txt); }
+  button.ghost:hover { background: rgba(255,255,255,0.06); }
+  button.warn { background: transparent; border: 1px solid var(--red); color: var(--red); }
+  button:disabled { opacity: .5; cursor: default; }
+  .status { margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-size: 12.5px; background: rgba(255,255,255,0.04); }
+  .status.ok { color: var(--green); }
+  .status.err { color: var(--red); }
+  .status.warn { color: var(--amber); }
+  code.uri {
+    display: block; background: #0e1620; border: 1px solid var(--line); border-radius: 8px;
+    padding: 9px 12px; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: #8ecdf7; word-break: break-all; user-select: all; margin: 6px 0 8px;
+  }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+  .kv { background: rgba(255,255,255,0.03); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .kv .k { color: var(--mut); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+  .kv .v { font-size: 16px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .kv .v.blue { color: var(--blue); } .kv .v.pink { color: #f91880; } .kv .v.green { color: var(--green); }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  th { color: var(--mut); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .4px; }
+  .chk { display: flex; align-items: center; gap: 10px; margin: 10px 0; font-size: 13.5px; }
+  .chk input { width: 16px; height: 16px; accent-color: var(--blue); }
+  details { margin-top: 8px; }
+  details summary { color: var(--blue); cursor: pointer; font-size: 12.5px; }
+  details ol { color: var(--mut); font-size: 12.5px; padding-left: 18px; }
+  details ol b { color: var(--txt); }
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+  .tabs button { background: transparent; color: var(--mut); border: 1px solid var(--line); }
+  .tabs button.on { background: var(--blue); color: #fff; border-color: var(--blue); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>
+    <span class="dot"><svg viewBox="0 0 24 24"><path d="M4 20v-8h3v8zM10.5 20V4h3v16zM17 20v-5h3v5z"/></svg></span>
+    X Stats Overlay — Setup
+  </h1>
+  <p class="sub">A read-only floating HUD for your bookmarks, likes and reposts. Everything stays on this device; API calls run in the extension's own background process, never in the page.</p>
+
+  <!-- ============ 1. Connect ============ -->
+  <section class="card" id="connect">
+    <h2>1 · Connect your X API access</h2>
+    <p class="hint">X API v2 with <b>OAuth 2.0 user context</b> (PKCE). You need an app in the <a href="https://developer.x.com/" target="_blank" rel="noopener">X Developer Portal</a> — the free "pay-per-usage credits" plan is enough (your own bookmarks/likes/timelines reads are about $0.001 per returned item).</p>
+
+    <div class="tabs">
+      <button id="tabOauth" class="on" type="button">Sign in with X (recommended)</button>
+      <button id="tabToken" type="button">Paste token</button>
+    </div>
+
+    <div id="paneOauth">
+      <label class="f">OAuth 2.0 Client ID (from your X app → "Keys and tokens")</label>
+      <input type="text" id="clientId" placeholder="e.g. QkFz...long string...dU9r" autocomplete="off" spellcheck="false">
+      <label class="f">Client Secret (optional — needed only if your X app is a "confidential client"; leave empty for public PKCE apps)</label>
+      <input type="password" id="clientSecret" placeholder="optional" autocomplete="off">
+      <p class="hint" style="margin-top:12px">Register this exact Callback URI in your X app's OAuth 2.0 settings (User authentication settings → Callback URI):</p>
+      <code class="uri" id="redirectUri">…</code>
+      <div class="row">
+        <button id="copyUri" class="ghost" type="button">Copy callback URI</button>
+        <button id="btnSignin">Sign in with X</button>
+      </div>
+      <details>
+        <summary>Where do I find these? (step by step)</summary>
+        <ol>
+          <li>Open <b>developer.x.com</b> → your Project → <b>Add app</b> (or pick an existing one).</li>
+          <li>In the app's <b>Keys and tokens</b> tab, find the <b>OAuth 2.0 Client ID and Client Secret</b>.</li>
+          <li>In <b>User authentication settings → Set up</b>: enable <b>OAuth 2.0</b>, app permissions <b>Read</b>, type <b>Public client</b> (or Confidential if you also use the secret), and paste the <b>Callback URI</b> shown above.</li>
+          <li>Requested scopes (added automatically): <b>offline.access users.read tweet.read bookmark.read like.read</b>.</li>
+          <li>Buy some read credits in the Developer Console if you haven't — owned reads are ~$1 per 1,000 items.</li>
+        </ol>
+      </details>
+    </div>
+
+    <div id="paneToken" style="display:none">
+      <label class="f">User-context access token (from any OAuth 2.0 PKCE helper, e.g. twauth-lite)</label>
+      <input type="password" id="accessToken" placeholder="AAT...YXVoQ..." autocomplete="off" spellcheck="false">
+      <label class="f">Refresh token (optional — enables automatic renewal)</label>
+      <input type="password" id="refreshToken" placeholder="optional" autocomplete="off" spellcheck="false">
+      <label class="f">Access token expires in (hours, 2 for X default)</label>
+      <input type="text" id="expiresInH" placeholder="2" autocomplete="off">
+      <div class="row" style="margin-top:12px">
+        <button id="btnToken">Save token &amp; verify</button>
+      </div>
+      <p class="hint" style="margin-top:10px">Token method works, but the OAuth sign-in above keeps it fresh forever (offline.access) — prefer it when possible.</p>
+    </div>
+
+    <div class="status" id="authStatus">Not connected.</div>
+  </section>
+
+  <!-- ============ 2. Counting ============ -->
+  <section class="card">
+    <h2>2 · Counting, refresh &amp; spend</h2>
+    <p class="hint">Probes are incremental: only pages with items newer than the last one seen are fetched, so a quick "nothing new" check costs about one small page, not a full re-count.</p>
+    <div class="grid" id="costGrid">
+      <div class="kv"><div class="k">Bookmarks read</div><div class="v blue" id="cBook">0</div></div>
+      <div class="kv"><div class="k">Likes read</div><div class="v pink" id="cLike">0</div></div>
+      <div class="kv"><div class="k">Timeline read</div><div class="v green" id="cPost">0</div></div>
+      <div class="kv"><div class="k">Est. spend</div><div class="v" id="cUsd">$0.00</div></div>
+    </div>
+    <label class="f">Probe page size (items per incremental page)</label>
+    <select id="probePageSize">
+      <option value="10">10 items (~$0.01/probe page)</option>
+      <option value="20" selected>20 items (~$0.02/probe page)</option>
+      <option value="50">50 items (~$0.05/probe page)</option>
+      <option value="100">100 items (~$0.10/probe page)</option>
+    </select>
+    <label class="f">Auto-probe throttle (minimum time between automatic probes of one metric)</label>
+    <select id="probeThrottleSec">
+      <option value="60">1 minute</option>
+      <option value="300" selected>5 minutes</option>
+      <option value="900">15 minutes</option>
+      <option value="3600">1 hour</option>
+    </select>
+    <label class="f">Scheduled background refresh (in addition to live, on-visit probes)</label>
+    <select id="scheduledMinutes">
+      <option value="0" selected>Off (live only — cheapest)</option>
+      <option value="60">Hourly</option>
+      <option value="360">Every 6 hours</option>
+      <option value="1440">Daily</option>
+    </select>
+    <div class="row" style="margin-top:14px">
+      <button id="btnSaveSettings" class="ghost">Save settings</button>
+      <button id="btnFullRecount">Full recount now (walks everything — exact, costs more)</button>
+    </div>
+    <div class="status" id="runStatus"></div>
+  </section>
+
+  <!-- ============ 3. Overlay ============ -->
+  <section class="card">
+    <h2>3 · Overlay</h2>
+    <div class="chk"><input type="checkbox" id="overlayEnabled" checked><span>Show overlay on x.com</span></div>
+    <div class="chk"><input type="checkbox" id="showChart" checked><span>Show 14-day trend chart &amp; sparklines</span></div>
+    <p class="hint">On x.com: drag the card by its header, minimize to a chip with the chevron at its bottom edge, hide with ✕ and bring it back with <b>Ctrl+Shift+X</b>.</p>
+  </section>
+
+  <!-- ============ 4. History ============ -->
+  <section class="card">
+    <h2>4 · History</h2>
+    <p class="hint">Daily snapshots are stored locally (up to 120 days) and power the +/day deltas and the trend chart.</p>
+    <table id="snapTable"><thead><tr><th>Date</th><th>Bookmarks</th><th>Likes</th><th>Reposts</th></tr></thead><tbody></tbody></table>
+    <div class="row" style="margin-top:14px">
+      <button class="ghost" id="btnExport">Export JSON</button>
+      <button class="warn" id="btnReset">Reset all data</button>
+    </div>
+  </section>
+</div>
+<script src="options.js"></script>
+</body>
+</html>

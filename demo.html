@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>X Stats Overlay — interactive demo</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #000; color: #e7e9ea;
+    font: 15px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  a { color: #1d9bf0; text-decoration: none; }
+  .demo-note {
+    position: sticky; top: 0; z-index: 50;
+    background: #1d9bf0; color: #fff; font-size: 12.5px; font-weight: 600;
+    padding: 7px 16px; text-align: center;
+  }
+  .shell { display: flex; justify-content: center; gap: 0; min-height: 100vh; }
+  .col-nav { width: 260px; border-right: 1px solid #2f3336; padding: 12px 12px; flex: none; }
+  .col-feed { width: 600px; max-width: 600px; border-right: 1px solid #2f3336; flex: none; }
+  .col-side { width: 330px; padding: 12px 16px; flex: none; }
+  @media (max-width: 1100px) { .col-side { display: none; } }
+
+  .nav-item { display: flex; align-items: center; gap: 16px; padding: 12px 16px; border-radius: 999px;
+    font-size: 19px; font-weight: 400; margin-bottom: 4px; cursor: pointer; }
+  .nav-item:hover { background: rgba(255,255,255,0.06); }
+  .nav-item.on { font-weight: 700; }
+  .nav-ico { width: 26px; height: 26px; fill: #e7e9ea; }
+  .profile-chip { display: flex; gap: 12px; align-items: center; padding: 12px; margin-top: 16px;
+    border: 1px solid #2f3336; border-radius: 14px; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; background: #1d9bf0; color: #fff;
+    display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; flex: none; }
+  .avatar.big { width: 48px; height: 48px; }
+
+  .feed-head { padding: 12px 16px; border-bottom: 1px solid #2f3336; position: sticky; top: 34px; background: rgba(0,0,0,0.85);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); z-index: 40; font-weight: 800; font-size: 19px; }
+  .post { padding: 12px 16px 6px; border-bottom: 1px solid #2f3336; display: flex; gap: 12px; }
+  .post .pbody { min-width: 0; }
+  .pline { display: flex; gap: 4px; align-items: center; font-size: 14.5px; margin-bottom: 2px; flex-wrap: wrap; }
+  .pline .name { font-weight: 700; }
+  .pline .handle, .pline .dot { color: #71767b; }
+  .ptext { font-size: 15px; white-space: pre-wrap; margin-bottom: 10px; }
+  .pmets { display: flex; justify-content: space-between; max-width: 420px; color: #71767b; font-size: 13px; padding-bottom: 8px; }
+  .pmets span { display: inline-flex; gap: 6px; align-items: center; }
+  .pmets svg { width: 16px; height: 16px; fill: currentColor; }
+
+  .side-box { border: 1px solid #2f3336; border-radius: 16px; padding: 12px 16px; margin-bottom: 16px; }
+  .side-box h3 { font-size: 18px; margin: 0 0 8px; }
+  .side-box p { font-size: 13.5px; color: #71767b; margin: 6px 0; }
+  .kbd { background: #1c2732; border: 1px solid #2f3336; border-radius: 5px; padding: 1px 7px; font: 12px ui-monospace, Menlo, monospace; color: #e7e9ea; }
+</style>
+</head>
+<body>
+<div class="demo-note">Demo preview — the overlay below runs with sample data. In the real extension it floats over the live x.com page, fed by the X API.</div>
+
+<div class="shell">
+  <nav class="col-nav">
+    <div class="nav-item on"><svg class="nav-ico" viewBox="0 0 24 24"><path d="M4 20v-8h3v8zM10.5 20V4h3v16zM17 20v-5h3v5z"/></svg> Bookmarks</div>
+    <div class="nav-item"><svg class="nav-ico" viewBox="0 0 24 24"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16z"/></svg> Explore</div>
+    <div class="nav-item"><svg class="nav-ico" viewBox="0 0 24 24"><path d="M3 4h18v12H7.4L3 20.3V4z"/></svg> Notifications</div>
+    <div class="nav-item"><svg class="nav-ico" viewBox="0 0 24 24"><path d="M6 2h12a1 1 0 0 1 1 1v18.2a.8.8 0 0 1-1.24.67L12 17.3l-5.76 4.57A.8.8 0 0 1 5 21.2V3a1 1 0 0 1 1-1z"/></svg> Bookmarks</div>
+    <div class="nav-item"><svg class="nav-ico" viewBox="0 0 24 24"><path d="M12 20.8l-1.25-1.14C5.54 14.94 2 11.75 2 7.94 2 4.99 4.36 2.6 7.4 2.6c1.71 0 3.37.8 4.6 2.08 1.23-1.28 2.89-2.08 4.6-2.08 3.04 0 5.4 2.39 5.4 5.34 0 3.81-3.54 7-8.75 11.72L12 20.8z"/></svg> Likes</div>
+    <div class="nav-item"><svg class="nav-ico" viewBox="0 0 24 24"><path d="M12 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0-3l2.5 1.8h3.2v3.2L20 12l-2.3 2.5v3.7h-3.2L12 20.5 9.5 18.2H6.3v-3.7L4 12l2.3-2.5V5.8h3.2L12 2z"/></svg> Profile</div>
+    <div class="profile-chip"><span class="avatar">Y</span><div><div style="font-weight:700;font-size:14px">You</div><div style="color:#71767b;font-size:13px">@you</div></div></div>
+  </nav>
+
+  <main class="col-feed">
+    <div class="feed-head">Bookmarks <span style="font-weight:400;color:#71767b;font-size:13px">(demo content)</span></div>
+
+    <div class="post"><span class="avatar big">S</span><div class="pbody">
+      <div class="pline"><span class="name">Space News</span><span class="handle">@space · 2h</span></div>
+      <div class="ptext">Webb telescope spots a galaxy that seems "too early" in cosmic history. New deep-field analysis out today.</div>
+      <div class="pmets"><span><svg viewBox="0 0 24 24"><path d="M3 4h18v12H7.4L3 20.3V4z"/></svg>482</span><span><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>2.1K</span><span><svg viewBox="0 0 24 24"><path d="M12 20.8l-1.25-1.14C5.54 14.94 2 11.75 2 7.94 2 4.99 4.36 2.6 7.4 2.6c1.71 0 3.37.8 4.6 2.08 1.23-1.28 2.89-2.08 4.6-2.08 3.04 0 5.4 2.39 5.4 5.34 0 3.81-3.54 7-8.75 11.72L12 20.8z"/></svg>18.4K</span><span><svg viewBox="0 0 24 24"><path d="M12 5C7 5 2.7 8.1 1 12.5 2.7 16.9 7 20 12 20s9.3-3.1 11-7.5C21.3 8.1 17 5 12 5z"/></svg>1.2M</span></div>
+    </div></div>
+
+    <div class="post"><span class="avatar big" style="background:#00ba7c">D</span><div class="pbody">
+      <div class="pline"><span class="name">Dev Tools Daily</span><span class="handle">@devtools · 5h</span></div>
+      <div class="ptext">Shadow DOM in 2026: a closed shadow root still protects injected UI from both page styles and page scripts.</div>
+      <div class="pmets"><span><svg viewBox="0 0 24 24"><path d="M3 4h18v12H7.4L3 20.3V4z"/></svg>129</span><span><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>640</span><span><svg viewBox="0 0 24 24"><path d="M12 20.8l-1.25-1.14C5.54 14.94 2 11.75 2 7.94 2 4.99 4.36 2.6 7.4 2.6c1.71 0 3.37.8 4.6 2.08 1.23-1.28 2.89-2.08 4.6-2.08 3.04 0 5.4 2.39 5.4 5.34 0 3.81-3.54 7-8.75 11.72L12 20.8z"/></svg>3.4K</span><span><svg viewBox="0 0 24 24"><path d="M12 5C7 5 2.7 8.1 1 12.5 2.7 16.9 7 20 12 20s9.3-3.1 11-7.5C21.3 8.1 17 5 12 5z"/></svg>210K</span></div>
+    </div></div>
+
+    <div class="post"><span class="avatar big" style="background:#f91880">M</span><div class="pbody">
+      <div class="pline"><span class="name">Metrics Weekly</span><span class="handle">@metrics · 9h</span></div>
+      <div class="ptext">Your bookmarks grew 12% this week. Small daily deltas compound: track them, don't count them by hand.</div>
+      <div class="pmets"><span><svg viewBox="0 0 24 24"><path d="M3 4h18v12H7.4L3 20.3V4z"/></svg>97</span><span><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>312</span><span><svg viewBox="0 0 24 24"><path d="M12 20.8l-1.25-1.14C5.54 14.94 2 11.75 2 7.94 2 4.99 4.36 2.6 7.4 2.6c1.71 0 3.37.8 4.6 2.08 1.23-1.28 2.89-2.08 4.6-2.08 3.04 0 5.4 2.39 5.4 5.34 0 3.81-3.54 7-8.75 11.72L12 20.8z"/></svg>2.6K</span><span><svg viewBox="0 0 24 24"><path d="M12 5C7 5 2.7 8.1 1 12.5 2.7 16.9 7 20 12 20s9.3-3.1 11-7.5C21.3 8.1 17 5 12 5z"/></svg>96K</span></div>
+    </div></div>
+
+    <div class="post"><span class="avatar big" style="background:#ffce1f;color:#000">A</span><div class="pbody">
+      <div class="pline"><span class="name">API Changelog</span><span class="handle">@apiwatch · 1d</span></div>
+      <div class="ptext">Reminder: the read endpoints for your own bookmarks and likes now bill per returned item (~$1 per 1,000). Prefer incremental probes.</div>
+      <div class="pmets"><span><svg viewBox="0 0 24 24"><path d="M3 4h18v12H7.4L3 20.3V4z"/></svg>215</span><span><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>780</span><span><svg viewBox="0 0 24 24"><path d="M12 20.8l-1.25-1.14C5.54 14.94 2 11.75 2 7.94 2 4.99 4.36 2.6 7.4 2.6c1.71 0 3.37.8 4.6 2.08 1.23-1.28 2.89-2.08 4.6-2.08 3.04 0 5.4 2.39 5.4 5.34 0 3.81-3.54 7-8.75 11.72L12 20.8z"/></svg>5.1K</span><span><svg viewBox="0 0 24 24"><path d="M12 5C7 5 2.7 8.1 1 12.5 2.7 16.9 7 20 12 20s9.3-3.1 11-7.5C21.3 8.1 17 5 12 5z"/></svg>440K</span></div>
+    </div></div>
+  </main>
+
+  <aside class="col-side">
+    <div class="side-box">
+      <h3>Try the overlay</h3>
+      <p>• Drag it by the header.</p>
+      <p>• Click the <b>bars button</b> for the chart + recent posts.</p>
+      <p>• Chevron at the bottom minimizes to a chip.</p>
+      <p>• <span class="kbd">Ctrl</span> + <span class="kbd">Shift</span> + <span class="kbd">X</span> hides / shows it.</p>
+      <p>• The ↻ button simulates a probe refresh (counts tick up).</p>
+    </div>
+    <div class="side-box">
+      <h3>What's demo data?</h3>
+      <p>Counts, trends and per-post stats here are canned. After you install the extension and connect your X API app, the same HUD shows your real numbers on x.com.</p>
+    </div>
+  </aside>
+</div>
+
+<script>
+/* ---- Demo shim: fakes the background messaging layer with canned state ---- */
+(function () {
+  'use strict';
+  var now = Date.now();
+  function dayKey(offset) {
+    var d = new Date(now - offset * 86400000);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  // random-walk history for 14 days: today holds the highest (final) values
+  var today = { b: 1204, l: 8930, r: 412 };
+  var snapshots = {};
+  var b = today.b, l = today.l, r = today.r;
+  for (var i = 0; i <= 13; i++) {
+    snapshots[dayKey(i)] = { b: Math.round(b), l: Math.round(l), r: Math.round(r) };
+    b -= 6 + Math.random() * 14;             // yesterday a bit lower, etc.
+    l -= 30 + Math.random() * 90;
+    if (Math.random() < 0.6) r -= 1 + Math.random() * 3;
+  }
+  var state = {
+    auth: { signedIn: true, username: 'you', name: 'You', userId: '1234567890', method: 'oauth', error: null },
+    settings: { overlayEnabled: true, probePageSize: 20, probeThrottleSec: 300, scheduledMinutes: 0, showChart: true },
+    counters: {
+      bookmarks: { count: today.b, updatedAt: now - 240000, lastSeenId: '999', partial: false, needsFull: false },
+      likes: { count: today.l, updatedAt: now - 240000, lastSeenId: '998', partial: false, needsFull: false },
+      reposts: { count: today.r, updatedAt: now - 240000, lastSeenId: '997', partial: false, needsFull: false },
+      updatedAt: now - 240000, nextRetryAt: null, partial: false, status: 'ok'
+    },
+    posts: [
+      { id: '1766000000000000001', createdAt: now - 5 * 3600000, text: 'Shipped the stats overlay — zero page mutation, closed shadow root.', likes: 214, reposts: 38, replies: 12, quotes: 4, bookmarks: 57, views: 18400 },
+      { id: '1766000000000000002', createdAt: now - 26 * 3600000, text: 'Incremental probes cut my API spend 10x. Count only what is new.', likes: 87, reposts: 11, replies: 5, quotes: 2, bookmarks: 23, views: 9100 },
+      { id: '1766000000000000003', createdAt: now - 49 * 3600000, text: 'Daily snapshot deltas beat scrolling the bookmarks tab and guessing.', likes: 56, reposts: 4, replies: 3, quotes: 1, bookmarks: 14, views: 5200 },
+      { id: '1766000000000000004', createdAt: now - 70 * 3600000, text: 'Pay-per-usage API pricing is fine if you cache aggressively. Thread.', likes: 331, reposts: 61, replies: 27, quotes: 9, bookmarks: 92, views: 40200 },
+      { id: '1766000000000000005', createdAt: now - 96 * 3600000, text: 'Ctrl+Shift+X is my new favorite shortcut. Nobody sees the HUD but me.', likes: 43, reposts: 2, replies: 7, quotes: 0, bookmarks: 9, views: 3800 }
+    ],
+    snapshots: snapshots,
+    cost: { totalUSD: 1.34, detail: { bookmarks: { items: 1240, requests: 14 }, likes: { items: 8960, requests: 90 }, reposts: { items: 600, requests: 7 }, usersMe: { items: 3, requests: 3 } } }
+  };
+
+  window.__xsoDemoHandle = function (msg) {
+    msg = msg || {};
+    if (msg.type === 'GET_STATE') return { state: state };
+    if (msg.type === 'TRIGGER') {
+      // simulate a probe: small growth on the metric being watched
+      var which = msg.metric === 'all' ? ['bookmarks', 'likes', 'reposts'] : [msg.metric];
+      which.forEach(function (m) {
+        state.counters[m].count += m === 'likes' ? Math.floor(3 + Math.random() * 25) : Math.floor(1 + Math.random() * 6);
+        state.counters[m].updatedAt = Date.now();
+      });
+      state.counters.updatedAt = Date.now();
+      var k = dayKey(0);
+      state.snapshots[k] = {
+        b: state.counters.bookmarks.count,
+        l: state.counters.likes.count,
+        r: state.counters.reposts.count
+      };
+      return { state: state };
+    }
+    return { ok: 1 };
+  };
+})();
+</script>
+<script src="overlay-styles.js"></script>
+<script src="content.js"></script>
+</body>
+</html>

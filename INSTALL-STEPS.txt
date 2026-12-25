@@ -1,0 +1,11 @@
+X STATS OVERLAY — INSTALL (Chrome / Edge)
+1. Fixed for you: icon paths (icons\ subfolder) and MV3 background key.
+2. Chrome: open chrome://extensions  |  Edge: open edge://extensions
+3. Enable "Developer mode" (toggle, top-right).
+4. Click "Load unpacked" and select the folder Q:\X-Statistics-Overalay
+5. Click the extension icon -> "click for setup" -> connect your X account
+   (read-only OAuth PKCE token, stored locally). Overlay appears on x.com.
+
+Notes: it is read-only (never modifies the page). API calls go to api.x.com
+with YOUR token; incremental probe mode is default to limit per-item cost.
+A ready zip (x-stats-overlay.zip) is in the folder if you prefer Firefox.
