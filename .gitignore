@@ -1,0 +1,10 @@
+__pycache__/
+test-results/
+*.xpi
+ads/frame*.jpg
+ads/shot-*.png
+ads/label-*.txt
+ads/filter.txt
+ads/check-*.jpg
+ads/top-*.jpg
+ads/mid-*.jpg

@@ -75,91 +75,46 @@
     <span class="dot"><svg viewBox="0 0 24 24"><path d="M4 20v-8h3v8zM10.5 20V4h3v16zM17 20v-5h3v5z"/></svg></span>
     X Stats Overlay — Setup
   </h1>
-  <p class="sub">A read-only floating HUD for your bookmarks, likes and reposts. Everything stays on this device; API calls run in the extension's own background process, never in the page.</p>
+  <p class="sub">Version <span id="extVer">…</span>. Reads views, reposts, likes and bookmarks from posts already on the page, including images and videos, and lists them in the overlay panel. The X API is optional, for counts the page hides.</p>
 
   <!-- ============ 1. Connect ============ -->
   <section class="card" id="connect">
-    <h2>1 · Connect your X API access</h2>
-    <p class="hint">X API v2 with <b>OAuth 2.0 user context</b> (PKCE). You need an app in the <a href="https://developer.x.com/" target="_blank" rel="noopener">X Developer Portal</a> — the free "pay-per-usage credits" plan is enough (your own bookmarks/likes/timelines reads are about $0.001 per returned item).</p>
+    <h2>1 · OAuth 2.0 keys</h2>
+    <p class="hint">Same names as the Developer Console page for <b>x-stats-display</b>: Apps → x-stats-display → OAuth 2.0 keys. Copy <b>Client ID</b> and <b>Client Secret</b> from that block. Leave Bearer Token and Consumer Key on that page. Save asks Firefox for access to api.x.com; accept that prompt or the token check cannot run. Saved keys stay on this device.</p>
 
-    <div class="tabs">
-      <button id="tabOauth" class="on" type="button">Sign in with X (recommended)</button>
-      <button id="tabToken" type="button">Paste token</button>
-    </div>
-
-    <div id="paneOauth">
-      <label class="f">OAuth 2.0 Client ID (from your X app → "Keys and tokens")</label>
-      <input type="text" id="clientId" placeholder="e.g. QkFz...long string...dU9r" autocomplete="off" spellcheck="false">
-      <label class="f">Client Secret (optional — needed only if your X app is a "confidential client"; leave empty for public PKCE apps)</label>
-      <input type="password" id="clientSecret" placeholder="optional" autocomplete="off">
-      <p class="hint" style="margin-top:12px">Register this exact Callback URI in your X app's OAuth 2.0 settings (User authentication settings → Callback URI):</p>
-      <code class="uri" id="redirectUri">…</code>
-      <div class="row">
-        <button id="copyUri" class="ghost" type="button">Copy callback URI</button>
-        <button id="btnSignin">Sign in with X</button>
-      </div>
-      <details>
-        <summary>Where do I find these? (step by step)</summary>
-        <ol>
-          <li>Open <b>developer.x.com</b> → your Project → <b>Add app</b> (or pick an existing one).</li>
-          <li>In the app's <b>Keys and tokens</b> tab, find the <b>OAuth 2.0 Client ID and Client Secret</b>.</li>
-          <li>In <b>User authentication settings → Set up</b>: enable <b>OAuth 2.0</b>, app permissions <b>Read</b>, type <b>Public client</b> (or Confidential if you also use the secret), and paste the <b>Callback URI</b> shown above.</li>
-          <li>Requested scopes (added automatically): <b>offline.access users.read tweet.read bookmark.read like.read</b>.</li>
-          <li>Buy some read credits in the Developer Console if you haven't — owned reads are ~$1 per 1,000 items.</li>
-        </ol>
-      </details>
-    </div>
-
-    <div id="paneToken" style="display:none">
-      <label class="f">User-context access token (from any OAuth 2.0 PKCE helper, e.g. twauth-lite)</label>
-      <input type="password" id="accessToken" placeholder="AAT...YXVoQ..." autocomplete="off" spellcheck="false">
-      <label class="f">Refresh token (optional — enables automatic renewal)</label>
-      <input type="password" id="refreshToken" placeholder="optional" autocomplete="off" spellcheck="false">
-      <label class="f">Access token expires in (hours, 2 for X default)</label>
-      <input type="text" id="expiresInH" placeholder="2" autocomplete="off">
-      <div class="row" style="margin-top:12px">
-        <button id="btnToken">Save token &amp; verify</button>
-      </div>
-      <p class="hint" style="margin-top:10px">Token method works, but the OAuth sign-in above keeps it fresh forever (offline.access) — prefer it when possible.</p>
+    <label class="f">Client ID</label>
+    <input type="text" id="clientId" placeholder="Client ID" autocomplete="off" spellcheck="false">
+    <label class="f">Client Secret</label>
+    <input type="password" id="clientSecret" placeholder="Client Secret" autocomplete="off">
+    <label class="f">Access Token</label>
+    <input type="text" id="accessToken" placeholder="Access Token from Keys and tokens" autocomplete="off" spellcheck="false">
+    <label class="f">Refresh Token</label>
+    <input type="text" id="refreshToken" placeholder="Refresh Token from Keys and tokens" autocomplete="off" spellcheck="false">
+    <label class="f">Callback URI / Redirect URL</label>
+    <code class="uri" id="redirectUri">…</code>
+    <div class="row">
+      <button id="copyUri" class="ghost" type="button">Copy callback URI</button>
+      <button id="btnSignin">Sign in</button>
+      <button id="btnSaveTokens" class="ghost" type="button">Save tokens</button>
     </div>
 
     <div class="status" id="authStatus">Not connected.</div>
   </section>
 
-  <!-- ============ 2. Counting ============ -->
+  <!-- ============ 2. Feed crawl ============ -->
   <section class="card">
-    <h2>2 · Counting, refresh &amp; spend</h2>
-    <p class="hint">Probes are incremental: only pages with items newer than the last one seen are fetched, so a quick "nothing new" check costs about one small page, not a full re-count.</p>
-    <div class="grid" id="costGrid">
-      <div class="kv"><div class="k">Bookmarks read</div><div class="v blue" id="cBook">0</div></div>
-      <div class="kv"><div class="k">Likes read</div><div class="v pink" id="cLike">0</div></div>
-      <div class="kv"><div class="k">Timeline read</div><div class="v green" id="cPost">0</div></div>
-      <div class="kv"><div class="k">Est. spend</div><div class="v" id="cUsd">$0.00</div></div>
-    </div>
-    <label class="f">Probe page size (items per incremental page)</label>
-    <select id="probePageSize">
-      <option value="10">10 items (~$0.01/probe page)</option>
-      <option value="20" selected>20 items (~$0.02/probe page)</option>
-      <option value="50">50 items (~$0.05/probe page)</option>
-      <option value="100">100 items (~$0.10/probe page)</option>
+    <h2>2 · Feed crawl</h2>
+    <p class="hint">The extension crawls posts currently on x.com, images and videos (the numbers drawn on each post). It does not call the X API unless you press <b>API</b> on the panel. Pick how many posts to read from the first visible one, or from a post URL / id.</p>
+    <label class="f">Posts to list</label>
+    <select id="feedLimit">
+      <option value="10">10 posts</option>
+      <option value="25" selected>25 posts</option>
+      <option value="50">50 posts</option>
     </select>
-    <label class="f">Auto-probe throttle (minimum time between automatic probes of one metric)</label>
-    <select id="probeThrottleSec">
-      <option value="60">1 minute</option>
-      <option value="300" selected>5 minutes</option>
-      <option value="900">15 minutes</option>
-      <option value="3600">1 hour</option>
-    </select>
-    <label class="f">Scheduled background refresh (in addition to live, on-visit probes)</label>
-    <select id="scheduledMinutes">
-      <option value="0" selected>Off (live only — cheapest)</option>
-      <option value="60">Hourly</option>
-      <option value="360">Every 6 hours</option>
-      <option value="1440">Daily</option>
-    </select>
+    <label class="f">Start from post (URL or numeric id, blank = first on screen)</label>
+    <input type="text" id="startPost" placeholder="https://x.com/user/status/123… or 123…" autocomplete="off" spellcheck="false">
     <div class="row" style="margin-top:14px">
       <button id="btnSaveSettings" class="ghost">Save settings</button>
-      <button id="btnFullRecount">Full recount now (walks everything — exact, costs more)</button>
     </div>
     <div class="status" id="runStatus"></div>
   </section>
@@ -168,8 +123,10 @@
   <section class="card">
     <h2>3 · Overlay</h2>
     <div class="chk"><input type="checkbox" id="overlayEnabled" checked><span>Show overlay on x.com</span></div>
-    <div class="chk"><input type="checkbox" id="showChart" checked><span>Show 14-day trend chart &amp; sparklines</span></div>
-    <p class="hint">On x.com: drag the card by its header, minimize to a chip with the chevron at its bottom edge, hide with ✕ and bring it back with <b>Ctrl+Shift+X</b>.</p>
+    <p class="hint">On the home timeline and on a profile, each post on screen shows likes and views without opening it. Likes come from the card. View counts are read from the page and relayed to the overlay. Keys are only a backup for your own posts. You do not need to paste the keys again to see likes.</p>
+    <div class="row" style="margin-top:14px">
+      <button id="btnAllowSite" type="button">Allow overlay on x.com</button>
+    </div>
   </section>
 
   <!-- ============ 4. History ============ -->

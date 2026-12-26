@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>XSO overlay browser test</title>
+<style>
+  html, body { margin: 0; background: #000; color: #e7e9ea; font: 14px/1.4 sans-serif; }
+  main { width: 600px; margin: 0 auto; padding: 24px 0 80px; }
+  article[data-testid="tweet"] { margin: 0 0 28px; border: 1px solid #2f3336; border-radius: 16px; overflow: hidden; }
+  .meta { padding: 10px 14px 8px; }
+  [data-testid="videoPlayer"] {
+    position: relative;
+    width: 100%;
+    height: 320px;
+    background: #15202b;
+    overflow: hidden;
+  }
+  [data-testid="videoPlayer"] .poster {
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, #0f172a, #1d4ed8 55%, #0ea5e9);
+  }
+  [data-testid="tweetPhoto"] {
+    position: relative; height: 220px;
+    background: #334155;
+  }
+  #report {
+    position: fixed; left: 8px; bottom: 8px; z-index: 2147483646;
+    max-width: 46vw; max-height: 40vh; overflow: auto;
+    background: #0b1220; color: #a5f3fc; font: 12px/1.35 ui-monospace, Consolas, monospace;
+    padding: 8px 10px; border: 1px solid #155e75; border-radius: 8px; white-space: pre-wrap;
+  }
+</style>
+</head>
+<body>
+<main>
+  <article data-testid="tweet">
+    <div class="meta">
+      <a href="/lab/status/1111111111111111111">@lab · video A</a>
+      <div data-testid="tweetText">First video post</div>
+    </div>
+    <div data-testid="videoPlayer"><div class="poster"></div><video width="600" height="320"></video></div>
+    <div role="group">
+      <div data-testid="retweet" aria-label="12 Reposts">12</div>
+      <div data-testid="like" aria-label="340 Likes">340</div>
+      <div data-testid="bookmark" aria-label="88 Bookmarks. Bookmark">88</div>
+      <a aria-label="12400 views">12.4K</a>
+    </div>
+  </article>
+  <article data-testid="tweet">
+    <div class="meta">
+      <a href="/lab/status/2222222222222222222">@lab · video B</a>
+      <div data-testid="tweetText">Second video post</div>
+    </div>
+    <div data-testid="videoPlayer"><div class="poster" style="background:linear-gradient(135deg,#3f1d38,#f91880,#7c3aed)"></div><video></video></div>
+    <div role="group">
+      <div data-testid="retweet" aria-label="88 Reposts">88</div>
+      <div data-testid="like" aria-label="2100 Likes">2.1K</div>
+      <div data-testid="bookmark" aria-label="41 Bookmarks. Bookmark">41</div>
+      <a aria-label="910000 views">910K</a>
+    </div>
+  </article>
+  <article data-testid="tweet">
+    <div class="meta">
+      <a href="/lab/status/3333333333333333333">@lab · photo C</a>
+      <div data-testid="tweetText">Photo post fallback</div>
+    </div>
+    <div data-testid="tweetPhoto"></div>
+    <div role="group">
+      <div data-testid="retweet" aria-label="4 Reposts">4</div>
+      <div data-testid="like" aria-label="56 Likes">56</div>
+      <a aria-label="5200 views">5.2K</a>
+    </div>
+  </article>
+  <article data-testid="tweet">
+    <div class="meta">
+      <a href="/lab/status/4444444444444444444">@lab · likes only</a>
+      <div data-testid="tweetText">Like count is on the button, views are still loading</div>
+    </div>
+    <div role="group" aria-label="7 likes">
+      <div data-testid="like" aria-label="Like"><span>7</span></div>
+    </div>
+  </article>
+</main>
+<pre id="report">running…</pre>
+<script>
+try {
+  document.documentElement.setAttribute('data-xso-batch', JSON.stringify([
+    { id: '4444444444444444444', views: 68, likes: 7 }
+  ]));
+  localStorage.setItem('xso:hidden', 'false');
+  localStorage.setItem('xso:mode', JSON.stringify('card'));
+  localStorage.setItem('xso:limit', '10');
+  localStorage.setItem('xso:startId', JSON.stringify(''));
+} catch (e) {}
+window.__xsoLookupCalls = 0;
+window.__xsoDemoHandle = function (msg) {
+  msg = msg || {};
+  if (msg.type === 'GET_STATE') {
+    return {
+      state: {
+        auth: { signedIn: false },
+        settings: { overlayEnabled: true, feedLimit: 10 },
+        counters: {},
+        posts: [],
+        snapshots: {},
+        cost: { totalUSD: 0, detail: {} }
+      }
+    };
+  }
+  if (msg.type === 'LOOKUP_TWEETS') {
+    window.__xsoLookupCalls += 1;
+    var tweets = {};
+    (msg.ids || []).forEach(function (id) {
+      tweets[String(id)] = { id: String(id), views: 1, likes: 1, reposts: 1, bookmarks: 1, text: 'API' };
+    });
+    return { ok: true, tweets: tweets };
+  }
+  return { ok: 1 };
+};
+function runChecks() {
+  var d = window.__xsoDebug || {};
+  var layers = (d.layers && d.layers()) || [];
+  var feed = (d.feed && d.feed()) || [];
+  var css = (d.css && d.css()) || '';
+  var html = (d.html && d.html()) || '';
+  var host = d.host;
+  var hostRect = host && host.getBoundingClientRect ? host.getBoundingClientRect() : { width: 0, height: 0 };
+  var nodes = document.querySelectorAll('[data-xso-layer]');
+  var videos = document.querySelectorAll('[data-testid="videoPlayer"]');
+  var fails = [];
+  if (!css || css.indexOf('.xso-card') < 0) fails.push('hud css missing');
+  if (!host) fails.push('host missing');
+  if (hostRect.width < 200 || hostRect.height < 200) fails.push('host not viewport sized ' + hostRect.width + 'x' + hostRect.height);
+  if (window.__xsoLookupCalls) fails.push('API called during page crawl: ' + window.__xsoLookupCalls);
+  if (nodes.length) fails.push('video layer still covering player: ' + nodes.length);
+  var expectBar = {
+    '1111111111111111111': { likes: '340', views: '12.4K' },
+    '2222222222222222222': { likes: '2.1K', views: '910K' },
+    '3333333333333333333': { likes: '56', views: '5.2K' },
+    '4444444444444444444': { likes: '7', views: '68' }
+  };
+  var shown = 0;
+  document.querySelectorAll('article[data-testid="tweet"]').forEach(function (art) {
+    var r = art.getBoundingClientRect();
+    var vh = window.innerHeight || 0;
+    if (!(r.bottom > -200 && r.top < vh + 200 && r.height > 20)) return;
+    shown += 1;
+    var link = art.querySelector('a[href*="/status/"]');
+    var idm = link && String(link.getAttribute('href') || '').match(/status\/(\d+)/);
+    var id = idm && idm[1];
+    var exp = expectBar[id];
+    if (!exp) { fails.push('unexpected post ' + id); return; }
+    if (html.indexOf('data-likes-fmt="' + exp.likes + '"') < 0) {
+      fails.push(id + ' likes missing from main row');
+    }
+    if (exp.views) {
+      if (html.indexOf('>' + exp.views + '</b>') < 0) {
+        fails.push(id + ' views missing from main row');
+      }
+    } else if (html.indexOf('>…</b>') < 0) {
+      fails.push(id + ' views placeholder missing');
+    }
+    if (art.querySelector('.xso-onpost, [data-xso-inline]')) fails.push(id + ' badge was written into the post');
+  });
+  if (!shown) fails.push('no post on screen');
+  if ((window.__xsoTries || 0) < 8 && fails.length) return;
+  var out = {
+    ok: fails.length === 0,
+    ua: navigator.userAgent,
+    feed: feed.length,
+    nodes: nodes.length,
+    snaps: layers,
+    fails: fails
+  };
+  var report = document.getElementById('report');
+  report.textContent = (out.ok ? 'PASS' : 'FAIL') + '\n' + JSON.stringify(out, null, 2);
+  document.title = (out.ok ? 'XSOTEST:PASS' : 'XSOTEST:FAIL') + ':' + fails.length;
+  document.documentElement.setAttribute('data-xso-test', out.ok ? 'pass' : 'fail');
+}
+window.addEventListener('load', function () {
+  var n = 0;
+  var last = document.querySelectorAll('article[data-testid="tweet"]');
+  if (last.length) last[last.length - 1].scrollIntoView({ block: 'center' });
+  var t = setInterval(function () {
+    n += 1;
+    window.__xsoTries = n;
+    try { runChecks(); } catch (e) {
+      document.getElementById('report').textContent = 'FAIL\n' + e;
+      document.title = 'XSOTEST:FAIL:throw';
+    }
+    var ok = document.documentElement.getAttribute('data-xso-test') === 'pass';
+    if (ok || n >= 20) clearInterval(t);
+  }, 200);
+});
+</script>
+<script src="overlay-styles.js"></script>
+<script src="content.js"></script>
+</body>
+</html>

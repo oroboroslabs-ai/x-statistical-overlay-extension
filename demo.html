@@ -148,6 +148,21 @@
   window.__xsoDemoHandle = function (msg) {
     msg = msg || {};
     if (msg.type === 'GET_STATE') return { state: state };
+    if (msg.type === 'LOOKUP_TWEETS') {
+      var tweets = {};
+      (msg.ids || []).forEach(function (id) {
+        id = String(id);
+        var hit = null;
+        for (var i = 0; i < state.posts.length; i++) {
+          if (String(state.posts[i].id) === id) { hit = state.posts[i]; break; }
+        }
+        tweets[id] = hit ? {
+          id: id, text: hit.text, bookmarks: hit.bookmarks, likes: hit.likes,
+          reposts: hit.reposts, views: hit.views
+        } : null;
+      });
+      return { ok: true, tweets: tweets };
+    }
     if (msg.type === 'TRIGGER') {
       // simulate a probe: small growth on the metric being watched
       var which = msg.metric === 'all' ? ['bookmarks', 'likes', 'reposts'] : [msg.metric];

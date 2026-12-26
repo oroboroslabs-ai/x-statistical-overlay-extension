@@ -1,19 +1,26 @@
 {
   "manifest_version": 3,
   "name": "X Stats Overlay",
-  "version": "1.0.0",
-  "description": "Non-intrusive floating stats HUD for your X (Twitter) bookmarks, likes and reposts. Read-only: never modifies the page.",
-  "permissions": ["storage", "alarms", "identity"],
-  "host_permissions": [
-    "https://api.x.com/*",
-    "https://api.twitter.com/*",
+  "version": "1.4.13",
+  "description": "Shows likes and views on the home timeline and on profile posts without opening them.",
+  "permissions": ["storage", "alarms", "identity", "webNavigation"],
+  "optional_host_permissions": [
+    "https://x.com/*",
     "https://twitter.com/*",
-    "https://x.com/*"
+    "https://api.x.com/*",
+    "https://api.twitter.com/*"
   ],
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "scripts": ["background.js"]
   },
   "content_scripts": [
+    {
+      "matches": ["https://x.com/*", "https://twitter.com/*"],
+      "js": ["page-hook.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
     {
       "matches": ["https://x.com/*", "https://twitter.com/*"],
       "js": ["overlay-styles.js", "content.js"],

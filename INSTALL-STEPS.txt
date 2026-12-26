@@ -6,6 +6,7 @@ X STATS OVERLAY — INSTALL (Chrome / Edge)
 5. Click the extension icon -> "click for setup" -> connect your X account
    (read-only OAuth PKCE token, stored locally). Overlay appears on x.com.
 
-Notes: it is read-only (never modifies the page). API calls go to api.x.com
-with YOUR token; incremental probe mode is default to limit per-item cost.
-A ready zip (x-stats-overlay.zip) is in the folder if you prefer Firefox.
+Notes: view counts are painted on the home timeline and on profiles.
+The extension does not post, like, or repost. API keys are only a backup
+for view counts on your own posts.
+A ready zip (x-stats-overlay.zip) is in the folder for Firefox. Version 1.4.13.

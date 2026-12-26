@@ -1,57 +1,43 @@
-# X — Statistical Overlay Extension
+# X Stats Overlay
 
-A non-intrusive floating statistics HUD for **X (Twitter)** — bookmarks, likes, and reposts at a glance, rendered as an overlay directly on the page.
+View counts on the X home timeline and on profiles, without opening each post.
 
-**Read-only by design:** the extension never modifies the page, never writes on your behalf, and only observes what you are already authorized to see.
+X took view counts off the timeline. The counts are still in the page. This extension puts them back on the action row, in the same gray as the other controls.
 
-![Full demo](demo-full.png)
+For large accounts, missing views is not a problem. It is still nice to see when people view your page, so you know if anyone is watching without opening the post.
 
-## Features
+![Views on the timeline](ads/views-on-timeline.png)
 
-- 📊 Floating stats HUD: bookmarks, likes, reposts — surfaced inline on `x.com`
-- 🟢 **Incremental probe mode** (default): limits per-item API cost
-- 🎨 Color-coded icon chips with hover detail
-- ⚙️ Options page for layout and probe configuration
-- 🔒 MV3 (Chrome/Edge) + Firefox build included (`x-stats-overlay.zip`)
+![See if anyone is watching](ads/see-if-anyone-is-watching.png)
 
-## Screenshots
+[Watch the timeline before and after](ads/live-views.mp4)
 
-| Overlay card | Inline chip |
-|---|---|
-| ![Card](demo-card.png) | ![Chip](demo-chip.png) |
+The video opens on the timeline without views, then the line above, then the same kind of page with views on the posts.
 
-## Options
+## Install
 
-![Options page](options-page.png)
+**Firefox.** Install `x-stats-overlay.zip` (manifest at the archive root), or load this folder as a temporary add-on from `about:debugging`. Version 1.4.13.
 
-## Install (Chrome / Edge)
+**Chrome / Edge.** Open `chrome://extensions` or `edge://extensions`, turn on Developer mode, choose Load unpacked, and select this folder.
 
-1. Open `chrome://extensions` (or `edge://extensions`)
-2. Enable **Developer mode** (top-right toggle)
-3. Click **Load unpacked** and select this folder
-4. Click the extension icon → **click for setup** → connect your X account
-   (read-only OAuth PKCE token, stored locally). The overlay appears on `x.com`.
+On the options page, allow the extension on x.com, then reload the x.com tab. Views sit on the action row. A faint mark holds the place until the count arrives.
 
-A ready Firefox archive is included: `x-stats-overlay.zip`.
+The extension does not post, like, or repost. Official API keys are only a backup for view counts on your own posts. Saved keys stay on this device. There is no telemetry.
 
-## Privacy & security
-
-- API calls go to `api.x.com` with **your** token, stored on your machine only
-- No telemetry, no external services beyond X itself
-- **Integrity**: every file's SHA-256 is in [`SHA256SUMS.txt`](SHA256SUMS.txt)
-- **Scanned**: Microsoft Defender full scan of this tree and archive — no threats found (2026-12-25)
+Every shipped file's SHA-256 is in [`SHA256SUMS.txt`](SHA256SUMS.txt).
 
 ## Files
 
 | File | Purpose |
 |---|---|
-| `manifest.json` | MV3 manifest (Chrome/Edge/Firefox) |
-| `background.js` | service worker — auth + probe scheduling |
-| `content.js` + `overlay-styles.js` | the overlay renderer |
-| `options.html/js` | settings UI |
-| `demo-*.png` | screenshots |
-| `x-stats-overlay.zip` | Firefox-ready archive |
-| `SHA256SUMS.txt` | integrity manifest |
+| `manifest.json` | MV3 manifest, version 1.4.13 |
+| `page-hook.js` | Reads timeline data in the page |
+| `content.js` | Paints the view count on each post |
+| `overlay-styles.js` | Stats panel styles |
+| `background.js` | Optional sign-in for your own posts |
+| `options.html` / `options.js` | Setup |
+| `x-stats-overlay.zip` | Packed extension |
+| `ads/` | Stills and the live demo |
 
 ## License
 
